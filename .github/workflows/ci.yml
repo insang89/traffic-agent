@@ -1,0 +1,49 @@
+﻿name: SafeWatch AI CI
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  # 1단계: Python 문법 오류 빠른 검증
+  python-syntax-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Check Python syntax
+        run: |
+          python -m py_compile step1_vision_vlm.py step2_agent_pipeline.py step3_dashboard.py
+
+  # 2단계: Docker 이미지 빌드 및 컨테이너 스모크 테스트
+  docker-build-and-verify:
+    needs: python-syntax-check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: true
+          tags: safewatch-agent:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Verify core dependencies inside container
+        run: |
+          docker run --rm safewatch-agent:ci python -c "import cv2, ultralytics, ollama, langgraph, chromadb, streamlit; print('✅ All core packages imported successfully!')"
