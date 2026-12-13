@@ -1,0 +1,8 @@
+﻿ultralytics
+opencv-python-headless
+ollama
+pydantic
+langgraph
+chromadb
+requests
+streamlit

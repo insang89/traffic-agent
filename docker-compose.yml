@@ -1,0 +1,16 @@
+﻿services:
+  safewatch-app:
+    build: .
+    container_name: safewatch-dashboard
+    ports:
+      - "8501:8501"
+    environment:
+      - OLLAMA_HOST=http://host.docker.internal:11434
+      - DISCORD_WEBHOOK_URL=${DISCORD_WEBHOOK_URL:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./chroma_db:/app/chroma_db
+      - ./safety_manual.md:/app/safety_manual.md
+      - ./sample_traffic.mp4:/app/sample_traffic.mp4
+    restart: unless-stopped
